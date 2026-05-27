@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PhishGuard | AI-Powered Phishing Detection</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <main class="shell">
+        <section class="hero" aria-labelledby="page-title">
+            <div class="hero__glow hero__glow--green"></div>
+            <div class="hero__glow hero__glow--red"></div>
+
+            <div class="brand">
+                <div class="brand__mark" aria-hidden="true">
+                    <i data-lucide="shield-check"></i>
+                </div>
+                <p class="brand__eyebrow">Defensive URL Intelligence</p>
+            </div>
+
+            <h1 id="page-title">PhishGuard</h1>
+            <p class="tagline">AI-Powered Phishing Detection</p>
+
+            <form class="scan-form" method="post" action="/">
+                <label class="scan-form__label" for="url">URL to scan</label>
+                <div class="scan-form__row">
+                    <input
+                        id="url"
+                        name="url"
+                        type="text"
+                        value="{{ submitted_url }}"
+                        placeholder="https://example.com/login"
+                        autocomplete="off"
+                        spellcheck="false"
+                    >
+                    <button type="submit">
+                        <i data-lucide="radar"></i>
+                        <span>Scan</span>
+                    </button>
+                </div>
+                {% if error %}
+                    <p class="form-error">{{ error }}</p>
+                {% endif %}
+            </form>
+        </section>
+
+        {% if result %}
+            <section class="results results--{{ 'danger' if result.is_phishing else 'safe' }}" aria-live="polite">
+                <div class="verdict-panel">
+                    <div class="verdict-panel__copy">
+                        <p class="section-kicker">Scanned URL</p>
+                        <p class="scanned-url">{{ result.url }}</p>
+                        <div class="verdict-row">
+                            <span class="verdict-badge" aria-hidden="true">
+                                <i data-lucide="{{ 'shield-alert' if result.is_phishing else 'shield-check' }}"></i>
+                            </span>
+                            <h2>{{ 'PHISHING' if result.is_phishing else 'LEGITIMATE' }}</h2>
+                        </div>
+                    </div>
+
+                    <div
+                        class="confidence-ring"
+                        style="--score: {{ result.confidence }};"
+                        data-score="{{ result.confidence }}"
+                        aria-label="Confidence score {{ result.confidence }} percent"
+                    >
+                        <div class="confidence-ring__inner">
+                            <span>{{ result.confidence }}%</span>
+                            <small>Confidence</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <section class="analysis-panel" aria-labelledby="feature-title">
+                        <div class="panel-heading">
+                            <p class="section-kicker">Feature Analysis</p>
+                            <h3 id="feature-title">Signals reviewed</h3>
+                        </div>
+                        <div class="feature-grid">
+                            {% for feature in result.features %}
+                                <article class="feature-item {{ 'feature-item--flagged' if feature.flagged else '' }}">
+                                    <span class="feature-item__icon" aria-hidden="true">
+                                        <i data-lucide="{{ feature.icon }}"></i>
+                                    </span>
+                                    <div>
+                                        <h4>{{ feature.name }}</h4>
+                                        <p>{{ feature.value }}</p>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+
+                        <div class="trigger-list">
+                            <p class="section-kicker">Triggered Suspicion</p>
+                            {% if result.triggers %}
+                                <ul>
+                                    {% for trigger in result.triggers %}
+                                        <li>{{ trigger }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p class="quiet-text">No suspicious URL features triggered.</p>
+                            {% endif %}
+                        </div>
+                    </section>
+
+                    <section class="history-panel" aria-labelledby="history-title">
+                        <div class="panel-heading">
+                            <p class="section-kicker">Recent Activity</p>
+                            <h3 id="history-title">Last 5 scans</h3>
+                        </div>
+                        {% if history %}
+                            <ol class="history-list">
+                                {% for scan in history %}
+                                    <li>
+                                        <span class="history-list__status history-list__status--{{ 'danger' if scan.classification == 'Phishing' else 'safe' }}">
+                                            {{ scan.classification }}
+                                        </span>
+                                        <span class="history-list__url">{{ scan.url }}</span>
+                                        <span class="history-list__score">{{ scan.confidence }}%</span>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        {% else %}
+                            <p class="quiet-text">Scan history appears after the first URL analysis.</p>
+                        {% endif %}
+                    </section>
+                </div>
+            </section>
+        {% else %}
+            <section class="empty-state" aria-label="PhishGuard scan preview">
+                <div>
+                    <i data-lucide="activity"></i>
+                    <span>Awaiting URL scan</span>
+                </div>
+            </section>
+        {% endif %}
+    </main>
+
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
